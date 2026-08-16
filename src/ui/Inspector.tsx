@@ -1,7 +1,17 @@
-import { BUILDINGS, FACTIONS, SHIP_BASE, TECHS, TECH_ORDER } from "../game/constants";
-import { canBuild, colonyYields, legalTechs, maxMp, queueCost, shipsAt } from "../game/rules";
+import { useEffect } from "react";
+import { BUILDINGS, FACTIONS, TECHS, TECH_ORDER } from "../game/constants";
+import {
+  buildBlockedReason,
+  colonyYields,
+  legalTechs,
+  maxMp,
+  queueCost,
+  queueLabel,
+  shipCost,
+  shipsAt,
+} from "../game/rules";
 import type { Session } from "../game/session";
-import type { BiasKind, QueueItem, ShipType } from "../game/types";
+import type { BiasKind, QueueItem, ShipType, System } from "../game/types";
 import { Mark } from "./Mark";
 import { useSession } from "./useSession";
 
@@ -9,8 +19,13 @@ const SHIPS: ShipType[] = ["scout", "colony_ship", "frigate", "cruiser"];
 
 export function Inspector({ session }: { session: Session }) {
   const { state, ui } = useSession(session);
+  useEffect(() => {
+    if (ui.inspector !== "system") return;
+    document.getElementById("build-yard")?.scrollIntoView({ block: "nearest" });
+  }, [ui.focusToken, ui.inspector, ui.selectedSystem]);
+
   if (ui.inspector === "research") return <ResearchPane session={session} />;
-  const sys = ui.selectedSystem !== null ? state.galaxy.systems[ui.selectedSystem] : null;
+  const sys = resolveSystem(session);
   if (!sys) {
     return (
       <aside className="inspector">
@@ -22,6 +37,8 @@ export function Inspector({ session }: { session: Session }) {
   const y = colonyYields(state, sys);
   const ships = shipsAt(state, sys.id);
   const techs = state.players[0].techs;
+  const scoutItem: QueueItem = { kind: "ship", ship: "scout" };
+  const emptyYard = owned && sys.queue === null;
   return (
     <aside className="inspector">
       <div className="row">
@@ -66,37 +83,50 @@ export function Inspector({ session }: { session: Session }) {
               <span className="kicker">no buildings</span>
             ) : null}
           </div>
-          <div className="queue">
-            {sys.queue
-              ? `${sys.queue.kind === "building" ? sys.queue.building : sys.queue.ship.replace("_", " ")}  ${sys.queueProgress}/${queueCost(sys.queue, techs)}`
-              : "The yard is empty. Build a scout?"}
+          <div className="queue" id="build-yard">
+            {sys.queue ? (
+              <>
+                <strong>
+                  {queueLabel(sys.queue)} {sys.queueProgress}/{queueCost(sys.queue, techs)}
+                </strong>
+                <span className="kicker">Minerals arrive at End Turn. +{y.minerals} at this yard.</span>
+              </>
+            ) : (
+              <span className="kicker">The yard is empty.</span>
+            )}
           </div>
           <h3>Build</h3>
+          {emptyYard ? (
+            <button
+              className="gold verb primary-build"
+              type="button"
+              onClick={() => session.queue(scoutItem)}
+            >
+              <Mark id="scout" size={16} /> Build a scout
+            </button>
+          ) : null}
           <div className="choices">
             {BUILDINGS.map((b) => {
               const item: QueueItem = { kind: "building", building: b };
               return (
-                <button
+                <BuildChip
                   key={b}
-                  type="button"
-                  disabled={!canBuild(state, 0, item, sys)}
+                  label={`${queueLabel(item)} · 16`}
+                  disabledReason={buildBlockedReason(state, 0, item, sys)}
                   onClick={() => session.queue(item)}
-                >
-                  {b} · 16
-                </button>
+                />
               );
             })}
             {SHIPS.map((ship) => {
               const item: QueueItem = { kind: "ship", ship };
               return (
-                <button
+                <BuildChip
                   key={ship}
-                  type="button"
-                  disabled={!canBuild(state, 0, item, sys)}
+                  label={`${queueLabel(item)} · ${shipCost(ship, techs)}`}
+                  mark={ship}
+                  disabledReason={buildBlockedReason(state, 0, item, sys)}
                   onClick={() => session.queue(item)}
-                >
-                  <Mark id={ship} size={16} /> {ship.replace("_", " ")} · {SHIP_BASE[ship].cost === 24 && techs.includes("colony_charters") ? 20 : SHIP_BASE[ship].cost}
-                </button>
+                />
               );
             })}
             {sys.queue ? (
@@ -144,6 +174,39 @@ export function Inspector({ session }: { session: Session }) {
   );
 }
 
+function BuildChip({
+  label,
+  mark,
+  disabledReason,
+  onClick,
+}: {
+  label: string;
+  mark?: ShipType;
+  disabledReason: string | null;
+  onClick: () => void;
+}) {
+  const blocked = disabledReason !== null;
+  return (
+    <span className="tip" title={blocked ? disabledReason : undefined}>
+      <button type="button" className="verb" disabled={blocked} onClick={onClick}>
+        {mark ? <Mark id={mark} size={16} /> : null}
+        {label}
+      </button>
+    </span>
+  );
+}
+
+function resolveSystem(session: Session): System | undefined {
+  const { state, ui } = session;
+  if (ui.selectedSystem !== null) {
+    const selected = state.galaxy.systems[ui.selectedSystem];
+    if (selected) return selected;
+  }
+  const idle = state.decisions.find((d) => d.kind === "colony");
+  if (idle && idle.kind === "colony") return state.galaxy.systems[idle.systemId];
+  return state.galaxy.systems[state.galaxy.homes[0]];
+}
+
 function ResearchPane({ session }: { session: Session }) {
   const { state } = useSession(session);
   const legal = legalTechs(state, 0);
@@ -159,23 +222,23 @@ function ResearchPane({ session }: { session: Session }) {
         const tech = TECHS[id];
         const done = p.techs.includes(id);
         const open = legal.includes(id);
+        const why = done ? "Already complete." : open ? undefined : `Needs ${tech.requires.map((r) => TECHS[r].name).join(" and ")}.`;
         return (
-          <button
-            key={id}
-            type="button"
-            className={p.researching === id ? "tech-line active" : "tech-line"}
-            disabled={done || !open}
-            onClick={() => session.research(id)}
-          >
-            <Mark id={id} size={24} />
-            <span>
-              {tech.name}
-              <br />
-              <span className="kicker">
-                {done ? "complete" : open ? `${tech.cost}` : tech.requires.join(" · ")}
+          <span key={id} className="tip" title={why}>
+            <button
+              type="button"
+              className={p.researching === id ? "tech-line active" : "tech-line"}
+              disabled={done || !open}
+              onClick={() => session.research(id)}
+            >
+              <Mark id={id} size={24} />
+              <span>
+                {tech.name}
+                <br />
+                <span className="kicker">{done ? "complete" : open ? `${tech.cost}` : why}</span>
               </span>
-            </span>
-          </button>
+            </button>
+          </span>
         );
       })}
     </aside>

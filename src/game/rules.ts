@@ -121,10 +121,29 @@ export function isKnown(state: GameState, player: PlayerId, systemId: number): b
 }
 
 export function canBuild(state: GameState, player: PlayerId, item: QueueItem, system: System): boolean {
-  if (system.owner !== player) return false;
-  if (item.kind === "building") return !system.buildings[item.building];
-  if (item.ship === "cruiser" && !hasTech(state, player, "cruiser_keel")) return false;
-  return true;
+  return buildBlockedReason(state, player, item, system) === null;
+}
+
+export function buildBlockedReason(
+  state: GameState,
+  player: PlayerId,
+  item: QueueItem,
+  system: System,
+): string | null {
+  if (system.owner !== player) return "Not your colony.";
+  if (item.kind === "building") {
+    return system.buildings[item.building] ? "Already built." : null;
+  }
+  if (item.ship === "cruiser" && !hasTech(state, player, "cruiser_keel")) return "Needs Cruiser Keel.";
+  return null;
+}
+
+export function queueLabel(item: QueueItem): string {
+  if (item.kind === "building") {
+    return item.building === "lab" ? "Lab" : item.building[0]!.toUpperCase() + item.building.slice(1);
+  }
+  if (item.ship === "colony_ship") return "Colony ship";
+  return item.ship[0]!.toUpperCase() + item.ship.slice(1);
 }
 
 export function spawnShip(state: GameState, type: ShipType, owner: PlayerId, systemId: number): Ship {

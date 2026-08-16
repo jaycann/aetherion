@@ -190,15 +190,53 @@ button.quiet {
 }
 
 .queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   margin: 0.4rem 0 0.7rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ivory);
+  font-size: 0.95rem;
+}
+
+.queue strong {
+  font-weight: 500;
 }
 
 .choices {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.verb {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--ivory) 42%, transparent);
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--ivory) 6%, transparent);
+}
+
+.verb:hover:not(:disabled) {
+  border-color: var(--ivory);
+}
+
+.primary-build {
+  width: 100%;
+  justify-content: center;
+  min-height: 36px;
+  margin-bottom: 0.55rem;
+  font-size: 0.95rem;
+}
+
+.tip {
+  display: inline-flex;
+}
+
+.tip > button:disabled {
+  pointer-events: none;
 }
 
 .ship-line,

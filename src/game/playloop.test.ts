@@ -9,6 +9,14 @@ describe("first-playable loop", () => {
     expect(session.state.decisions[0]?.kind).toBe("colony");
 
     const home = session.state.galaxy.homes[0];
+    expect(session.ui.selectedSystem).toBe(home);
+    expect(session.ui.inspector).toBe("system");
+    session.nextDecision();
+    expect(session.ui.selectedSystem).toBe(home);
+    expect(session.ui.inspector).toBe("system");
+    session.queue({ kind: "ship", ship: "scout" });
+    expect(session.state.galaxy.systems[home]!.queue).toEqual({ kind: "ship", ship: "scout" });
+    session.queue(null);
     session.selectSystem(home);
     session.queue({ kind: "building", building: "outpost" });
     expect(session.state.galaxy.systems[home]!.queue).toEqual({

@@ -73,7 +73,10 @@ export class Session {
   }
 
   private applyDecision(d: Decision | null) {
-    if (!d) return;
+    if (!d) {
+      if (this.ui.selectedSystem === null) this.ui.selectedSystem = this.state.galaxy.homes[0];
+      return;
+    }
     if (d.kind === "colony") {
       this.ui.selectedSystem = d.systemId;
       this.ui.selectedShip = null;
@@ -194,6 +197,12 @@ export class Session {
     rebuildDecisions(this.state);
     const d = nextDecision(this.state);
     this.applyDecision(d);
+    if (d?.kind === "colony") {
+      this.ui.selectedSystem = d.systemId;
+      this.ui.selectedShip = null;
+      this.ui.inspector = "system";
+    }
+    if (this.ui.selectedSystem === null) this.ui.selectedSystem = this.state.galaxy.homes[0];
     this.clearPreview();
     this.notify();
   }
