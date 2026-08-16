@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "./game/session";
+import { Galaxy2D } from "./render/Galaxy2D";
 import { GalaxyView } from "./render/GalaxyView";
 import { CombatCard, EventLine, Help, TurnVeil, VictoryVeil } from "./ui/Overlays";
 import { Inspector } from "./ui/Inspector";
@@ -8,13 +9,20 @@ import { useSession } from "./ui/useSession";
 
 export function App({ session }: { session: Session }) {
   const host = useRef<HTMLDivElement>(null);
-  const view = useRef<GalaxyView | null>(null);
+  const view = useRef<{ dispose: () => void; project: (id: number) => { x: number; y: number } | null } | null>(
+    null,
+  );
   const { ui, rev } = useSession(session);
   const [cardPos, setCardPos] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (!host.current) return;
-    const v = new GalaxyView(host.current, session);
+    let v: GalaxyView | Galaxy2D;
+    try {
+      v = new GalaxyView(host.current, session);
+    } catch {
+      v = new Galaxy2D(host.current, session);
+    }
     view.current = v;
     return () => {
       v.dispose();

@@ -207,20 +207,21 @@ export class Session {
     this.notify();
   }
 
-  async endTurn() {
+  async endTurn(opts?: { instant?: boolean }) {
     if (this.ending || this.state.winner || this.state.active !== 0) return;
     this.ending = true;
     this.clearPreview();
+    const pause = opts?.instant ? async () => undefined : wait;
     this.ui.veil = "Vesper Reach is acting.";
     this.notify();
-    await wait(520);
+    await pause(520);
     if (!this.state.winner) {
       beginTurn(this.state, 1);
       runAi(this.state, 1);
     }
     this.ui.veil = "Aurel Compact is acting.";
     this.notify();
-    await wait(520);
+    await pause(520);
     if (!this.state.winner) {
       beginTurn(this.state, 2);
       runAi(this.state, 2);

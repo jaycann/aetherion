@@ -37,7 +37,15 @@ export class GalaxyView {
   constructor(host: HTMLElement, session: Session) {
     this.host = host;
     this.session = session;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      failIfMajorPerformanceCaveat: false,
+    });
+    if (!this.renderer.getContext()) {
+      this.renderer.dispose();
+      throw new Error("WebGL unavailable");
+    }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(VOID, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
