@@ -1,5 +1,5 @@
 import { FACTIONS, TECHS } from "./constants";
-import { forecastCombat, resolveVolleys, toCombatant } from "./combat";
+import { applyResolvedFight, forecastCombat } from "./combat";
 import { canCapture, colonyYields, empireYields, legalTechs, maxHp, maxMp, queueCost, shipsAt, upkeepOf } from "./rules";
 import { applyVictory } from "./victory";
 import type { Decision, GameState, PlayerId, QueueItem, Ship, TechId } from "./types";
@@ -33,6 +33,7 @@ function completeQueue(state: GameState, player: PlayerId, systemId: number) {
   const sys = state.galaxy.systems[systemId]!;
   const item = sys.queue;
   if (!item) return;
+  const leftover = Math.max(0, sys.queueProgress - queueCost(item, state.players[player].techs));
   if (item.kind === "building") {
     sys.buildings[item.building] = true;
     pushEvent(state, `${sys.name} raised an ${item.building}.`);
@@ -52,13 +53,15 @@ function completeQueue(state: GameState, player: PlayerId, systemId: number) {
   }
   sys.queue = null;
   sys.queueProgress = 0;
+  sys.overflow = leftover;
 }
 
 export function tickMinerals(state: GameState, player: PlayerId) {
   for (const sys of state.galaxy.systems) {
     if (sys.owner !== player || !sys.queue) continue;
     const y = colonyYields(state, sys);
-    sys.queueProgress += y.minerals;
+    sys.queueProgress += y.minerals + sys.overflow;
+    sys.overflow = 0;
     if (sys.queueProgress >= queueCost(sys.queue, state.players[player].techs)) {
       completeQueue(state, player, sys.id);
     }
@@ -79,16 +82,16 @@ function grantTech(state: GameState, player: PlayerId, tech: TechId) {
 
 export function tickResearch(state: GameState, player: PlayerId) {
   const p = state.players[player];
-  if (!p.researching) return;
   const y = empireYields(state, player);
   p.researchProgress += y.research;
+  if (!p.researching) return;
   const cost = TECHS[p.researching].cost;
   if (p.researchProgress >= cost) {
-    const leftover = p.researchProgress - cost;
+    p.researchProgress -= cost;
     const done = p.researching;
     p.researching = null;
-    p.researchProgress = leftover;
     grantTech(state, player, done);
+    applyVictory(state);
   }
 }
 
@@ -99,7 +102,7 @@ export function tickEnergy(state: GameState, player: PlayerId) {
   if (p.energyStock < 0) {
     p.energyStock = 0;
     p.brownout = true;
-    pushEvent(state, `${FACTIONS[player].short} brownout. Paid fleets hold station.`);
+    pushEvent(state, "Fleets dark this turn.");
   } else {
     p.brownout = false;
   }
@@ -139,6 +142,13 @@ export function setQueue(state: GameState, systemId: number, item: QueueItem | n
   if (sys.owner !== state.active) return;
   sys.queue = item;
   sys.queueProgress = 0;
+  if (item && sys.overflow > 0) {
+    sys.queueProgress = sys.overflow;
+    sys.overflow = 0;
+    if (sys.queueProgress >= queueCost(item, state.players[state.active].techs)) {
+      completeQueue(state, state.active, systemId);
+    }
+  }
   rebuildDecisions(state);
 }
 
@@ -171,10 +181,25 @@ export function foundColony(state: GameState, shipId: number): boolean {
   sys.owner = ship.owner;
   sys.queue = null;
   sys.queueProgress = 0;
+  sys.overflow = 0;
+  sys.buildings = { outpost: false, shipyard: false, lab: false };
   state.ships = state.ships.filter((s) => s.id !== ship.id);
-  pushEvent(state, `${FACTIONS[ship.owner].short} founded ${sys.name}.`);
+  pushEvent(state, `${FACTIONS[ship.owner].name} founded ${sys.name}.`);
   rebuildDecisions(state);
   applyVictory(state);
+  return true;
+}
+
+function flipColony(state: GameState, destId: number, player: PlayerId) {
+  const sys = state.galaxy.systems[destId]!;
+  if (sys.owner === null || sys.owner === player) return false;
+  if (!state.ships.some((s) => s.systemId === destId && s.owner === player && canCapture(s.type))) return false;
+  if (state.ships.some((s) => s.systemId === destId && s.owner !== player)) return false;
+  sys.owner = player;
+  sys.queue = null;
+  sys.queueProgress = 0;
+  sys.overflow = 0;
+  pushEvent(state, `${FACTIONS[player].name} took ${sys.name}.`);
   return true;
 }
 
@@ -183,61 +208,34 @@ export function commitMove(state: GameState, shipId: number, path: number[]): bo
   if (!ship || ship.owner !== state.active || path.length < 2) return false;
   const hops = path.length - 1;
   if (ship.mp < hops) return false;
-  const dest = path[path.length - 1]!;
-  const hostiles = shipsAt(state, dest).filter((s) => s.owner !== ship.owner);
-  ship.mp -= hops;
   ship.skipped = false;
 
-  if (hostiles.length === 0) {
-    ship.systemId = dest;
-    const sys = state.galaxy.systems[dest]!;
-    if (sys.owner !== null && sys.owner !== ship.owner && canCapture(ship.type)) {
-      sys.owner = ship.owner;
-      sys.queue = null;
-      sys.queueProgress = 0;
-      pushEvent(state, `${FACTIONS[ship.owner].short} captured ${sys.name}.`);
+  for (const hop of path.slice(1)) {
+    const live = state.ships.find((s) => s.id === shipId);
+    if (!live || live.mp <= 0) break;
+    live.mp -= 1;
+    live.systemId = hop;
+    const enemies = shipsAt(state, hop).filter((s) => s.owner !== live.owner && s.id !== live.id);
+    if (enemies.length > 0) {
+      const forecast = forecastCombat(state, live.owner, hop, [live]);
+      applyResolvedFight(state, hop, live.owner, [live], forecast);
+      const after = state.ships.find((s) => s.id === shipId);
+      if (after) after.mp = 0;
+      if (forecast.ourSurvivors.length && !forecast.theirSurvivors.length) {
+        flipColony(state, hop, live.owner);
+      } else if (forecast.ourSurvivors.length) {
+        pushEvent(state, `Combat at ${state.galaxy.systems[hop]!.name} — ${FACTIONS[live.owner].short} holds.`);
+      } else {
+        pushEvent(state, `Combat at ${state.galaxy.systems[hop]!.name} — ${FACTIONS[enemies[0]!.owner].name} holds.`);
+      }
+      break;
     }
-    rebuildDecisions(state);
-    applyVictory(state);
-    return true;
-  }
-
-  const forecast = forecastCombat(state, ship.owner, dest, [ship]);
-  if (forecast.ourPower === 0 && forecast.theirPower === 0) {
-    ship.mp += hops;
-    return false;
-  }
-
-  const ourTechs = state.players[ship.owner].techs;
-  const theirOwner = hostiles[0]!.owner;
-  const result = resolveVolleys(
-    [toCombatant(ship, ourTechs)],
-    hostiles.map((s) => toCombatant(s, state.players[theirOwner].techs)),
-  );
-
-  state.ships = state.ships.filter((s) => s.id !== ship.id && !hostiles.some((h) => h.id === s.id));
-  for (const c of result.ours) {
-    state.ships.push({ ...ship, hp: c.hp, systemId: dest, mp: ship.mp });
-  }
-  for (const c of result.theirs) {
-    const src = hostiles.find((h) => h.id === c.id)!;
-    state.ships.push({ ...src, hp: c.hp });
-  }
-
-  const weRemain = result.ours.length > 0;
-  const theyRemain = result.theirs.length > 0;
-  const sys = state.galaxy.systems[dest]!;
-  if (weRemain && !theyRemain && result.ours.some((s) => canCapture(s.type)) && sys.owner !== null && sys.owner !== ship.owner) {
-    sys.owner = ship.owner;
-    sys.queue = null;
-    sys.queueProgress = 0;
-    pushEvent(state, `${FACTIONS[ship.owner].short} took ${sys.name} in battle.`);
-  } else if (weRemain && !theyRemain) {
-    pushEvent(state, `Combat at ${sys.name} — ${FACTIONS[ship.owner].short} prevails.`);
-  } else if (!weRemain && theyRemain) {
-    pushEvent(state, `Combat at ${sys.name} — ${FACTIONS[theirOwner].short} holds.`);
-  } else {
-    pushEvent(state, `Combat at ${sys.name} faded without a blow.`);
+    const sys = state.galaxy.systems[hop]!;
+    if (sys.owner !== null && sys.owner !== live.owner) {
+      live.mp = 0;
+      flipColony(state, hop, live.owner);
+      break;
+    }
   }
 
   rebuildDecisions(state);

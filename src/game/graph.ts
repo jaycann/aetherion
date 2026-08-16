@@ -41,7 +41,7 @@ export function shortestPath(adj: number[][], start: number, goal: number): numb
   seen[start] = true;
   for (let i = 0; i < q.length; i++) {
     const v = q[i]!;
-    for (const w of adj[v]!) {
+    for (const w of [...adj[v]!].sort((a, b) => a - b)) {
       if (seen[w]) continue;
       seen[w] = true;
       prev[w] = v;

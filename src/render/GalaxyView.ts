@@ -145,10 +145,18 @@ export class GalaxyView {
     }
     const pos: number[] = [];
     for (const [a, b] of this.session.state.galaxy.edges) {
-      if (!known.has(a) || !known.has(b)) continue;
+      const ka = known.has(a);
+      const kb = known.has(b);
+      if (!ka && !kb) continue;
       const sa = this.session.state.galaxy.systems[a]!;
       const sb = this.session.state.galaxy.systems[b]!;
-      pos.push(sa.x, sa.y, sa.z, sb.x, sb.y, sb.z);
+      if (ka && kb) {
+        pos.push(sa.x, sa.y, sa.z, sb.x, sb.y, sb.z);
+        continue;
+      }
+      const from = ka ? sa : sb;
+      const to = ka ? sb : sa;
+      pos.push(from.x, from.y, from.z, from.x + (to.x - from.x) * 0.55, from.y + (to.y - from.y) * 0.55, from.z + (to.z - from.z) * 0.55);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));

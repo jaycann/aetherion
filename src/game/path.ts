@@ -1,5 +1,5 @@
 import { shortestPath } from "./graph";
-import { isHostileSystem, isKnown, shipsAt } from "./rules";
+import { isHostileSystem, isKnown } from "./rules";
 import type { GameState, PlayerId } from "./types";
 
 export function reachable(state: GameState, player: PlayerId, from: number, mp: number): Map<number, number[]> {
@@ -11,10 +11,12 @@ export function reachable(state: GameState, player: PlayerId, from: number, mp: 
     const cur = q.shift()!;
     const hops = cur.path.length - 1;
     if (hops >= mp) continue;
-    const blocked = hops > 0 && hasBlocker(state, player, cur.id);
+    const blocked = hops > 0 && isHostileSystem(state, cur.id, player);
     if (blocked) continue;
-    for (const n of state.galaxy.neighbors[cur.id]!) {
-      if (!isKnown(state, player, n)) continue;
+    const neighbors = [...state.galaxy.neighbors[cur.id]!].sort((a, b) => a - b);
+    for (const n of neighbors) {
+      const known = isKnown(state, player, n);
+      if (!known && !isKnown(state, player, cur.id)) continue;
       const nextHops = hops + 1;
       if (nextHops > mp) continue;
       const prev = best.get(n);
@@ -22,14 +24,10 @@ export function reachable(state: GameState, player: PlayerId, from: number, mp: 
       best.set(n, nextHops);
       const path = [...cur.path, n];
       out.set(n, path);
-      q.push({ id: n, path });
+      if (known && !isHostileSystem(state, n, player)) q.push({ id: n, path });
     }
   }
   return out;
-}
-
-function hasBlocker(state: GameState, player: PlayerId, systemId: number): boolean {
-  return shipsAt(state, systemId).some((s) => s.owner !== player);
 }
 
 export function pathTo(
@@ -40,8 +38,10 @@ export function pathTo(
   knownOnly = true,
 ): number[] | null {
   const adj = state.galaxy.neighbors.map((row, id) => {
-    if (knownOnly && !isKnown(state, player, id)) return [];
-    return row.filter((n) => !knownOnly || isKnown(state, player, n));
+    if (!knownOnly) return [...row].sort((a, b) => a - b);
+    if (id === to) return [];
+    if (!isKnown(state, player, id) && id !== from) return [];
+    return row.filter((n) => isKnown(state, player, n) || n === to).sort((a, b) => a - b);
   });
   return shortestPath(adj, from, to);
 }
@@ -49,9 +49,7 @@ export function pathTo(
 export function firstHostile(state: GameState, player: PlayerId, path: number[]): number | null {
   for (let i = 1; i < path.length; i++) {
     const id = path[i]!;
-    if (isHostileSystem(state, id, player) && shipsAt(state, id).some((s) => s.owner !== player)) {
-      return id;
-    }
+    if (isHostileSystem(state, id, player)) return id;
   }
   return null;
 }

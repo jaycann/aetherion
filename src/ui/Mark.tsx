@@ -1,25 +1,15 @@
 import type { BiasKind, ShipType, TechId } from "../game/types";
 
-const ART: Record<string, string> = {
-  aurel: "/art/aurel.svg",
-  fusion_grid: "/art/fusion_grid.svg",
-  deep_mining: "/art/deep_mining.svg",
-  computers: "/art/computers.svg",
-  directed_beams: "/art/directed_beams.svg",
-  survey_net: "/art/survey_net.svg",
-  colony_charters: "/art/colony_charters.svg",
-  long_yard: "/art/long_yard.svg",
-  shield_geometry: "/art/shield_geometry.svg",
-  cruiser_keel: "/art/cruiser_keel.svg",
-  stellar_concord: "/art/stellar_concord.svg",
-  scout: "/art/scout.svg",
-  colony_ship: "/art/colony_ship.svg",
-  frigate: "/art/frigate.svg",
-  cruiser: "/art/cruiser.svg",
-  solar: "/art/solar.svg",
-  mineral: "/art/mineral.svg",
-  academic: "/art/academic.svg",
-};
+const SHIPS = new Set(["scout", "colony_ship", "frigate", "cruiser"]);
+const PIPS = new Set(["solar", "mineral", "academic"]);
+
+function srcFor(id: string, size: number): string | undefined {
+  if (id === "aurel") return size <= 16 ? "/art/chrome/aurel-16.svg" : "/art/chrome/aurel.svg";
+  if (id === "home") return undefined;
+  if (SHIPS.has(id)) return size <= 16 ? `/art/ship-ticks/${id}-16.svg` : `/art/ship-ticks/${id}.svg`;
+  if (PIPS.has(id)) return size <= 8 ? `/art/pips/${id}-8.svg` : `/art/pips/${id}.svg`;
+  return `/art/tech/${id}.svg`;
+}
 
 export function Mark({
   id,
@@ -28,11 +18,11 @@ export function Mark({
   label,
 }: {
   id: TechId | ShipType | BiasKind | "aurel";
-  size?: 16 | 20 | 24 | 28;
+  size?: 8 | 16 | 20 | 24 | 28;
   tint?: string;
   label?: string;
 }) {
-  const src = ART[id];
+  const src = srcFor(id, size);
   if (!src) return null;
   return (
     <span className="mark" style={{ width: size, height: size }} title={label ?? id}>

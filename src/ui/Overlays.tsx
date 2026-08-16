@@ -11,7 +11,7 @@ export function EventLine({ session }: { session: Session }) {
 }
 
 export function Help() {
-  return <div className="help">Space home · N next · Enter confirm · Shift+Enter end</div>;
+  return <div className="help">Space home · N next · Enter confirm · S skip · Shift+Enter end</div>;
 }
 
 export function TurnVeil({ session }: { session: Session }) {
@@ -33,12 +33,16 @@ export function VictoryVeil({ session }: { session: Session }) {
   if (!state.winner) return null;
   const w = state.winner;
   const title =
-    w.kind === "dominion" ? "Dominion" : w.kind === "science" ? "Stellar Concord" : "Late score";
+    w.kind === "dominion"
+      ? "Seven systems. The cluster is ours."
+      : w.kind === "science"
+        ? "Stellar Concord."
+        : "The disk is scored.";
   return (
     <div className="victory">
       <article>
         <h2>{title}</h2>
-        <p>{FACTIONS[w.player].name} prevails.</p>
+        <p>{FACTIONS[w.player].name}</p>
         {w.scores ? <p className="kicker">{w.scores.join(" · ")}</p> : null}
       </article>
     </div>

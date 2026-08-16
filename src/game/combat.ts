@@ -1,3 +1,4 @@
+import { SHIP_BASE } from "./constants";
 import { canCapture, effectiveAtk } from "./rules";
 import type { CombatForecast, GameState, PlayerId, Ship, TechId } from "./types";
 
@@ -7,6 +8,7 @@ export interface Combatant {
   owner: PlayerId;
   hp: number;
   atk: number;
+  baseAtk: number;
 }
 
 export function toCombatant(ship: Ship, techs: readonly TechId[]): Combatant {
@@ -16,6 +18,7 @@ export function toCombatant(ship: Ship, techs: readonly TechId[]): Combatant {
     owner: ship.owner,
     hp: ship.hp,
     atk: effectiveAtk(ship.type, techs),
+    baseAtk: SHIP_BASE[ship.type].atk,
   };
 }
 
@@ -25,7 +28,7 @@ export function applyDamage(ships: Combatant[], damage: number): Combatant[] {
   while (dmg > 0) {
     const targets = live.filter((s) => s.hp > 0);
     if (targets.length === 0) break;
-    targets.sort((a, b) => a.hp - b.hp || a.atk - b.atk || a.id - b.id);
+    targets.sort((a, b) => a.hp - b.hp || a.baseAtk - b.baseAtk || a.id - b.id);
     const t = targets[0]!;
     const hit = Math.min(t.hp, dmg);
     t.hp -= hit;
@@ -55,36 +58,72 @@ export function resolveVolleys(ours: Combatant[], theirs: Combatant[]): {
   return { ours: a, theirs: b };
 }
 
+function stackAt(state: GameState, destId: number, player: PlayerId, incoming: Ship[]): Ship[] {
+  const here = state.ships.filter((s) => s.systemId === destId && s.owner === player);
+  const extra = incoming.filter((s) => s.owner === player && !here.some((h) => h.id === s.id));
+  return [...here, ...extra];
+}
+
 export function forecastCombat(
   state: GameState,
   attacker: PlayerId,
   destId: number,
   incoming: Ship[],
 ): CombatForecast {
-  const defenders = state.ships.filter((s) => s.systemId === destId && s.owner !== attacker);
-  const ourTechs = state.players[attacker].techs;
-  const theirOwner = defenders[0]?.owner;
-  const theirTechs = theirOwner !== undefined ? state.players[theirOwner].techs : [];
-  const ours = incoming.map((s) => toCombatant(s, ourTechs));
-  const theirs = defenders.map((s) => toCombatant(s, theirTechs));
-  const result = resolveVolleys(ours, theirs);
+  let ours = stackAt(state, destId, attacker, incoming).map((s) =>
+    toCombatant(s, state.players[attacker].techs),
+  );
+  const factions = [...new Set(state.ships.filter((s) => s.systemId === destId && s.owner !== attacker).map((s) => s.owner))].sort(
+    (a, b) => a - b,
+  );
+  let theirSurvivors: Combatant[] = [];
+  let theirPower = 0;
+  const ourPower = ours.reduce((n, s) => n + s.atk, 0);
+  for (const foe of factions) {
+    const theirs = state.ships
+      .filter((s) => s.systemId === destId && s.owner === foe)
+      .map((s) => toCombatant(s, state.players[foe].techs));
+    theirPower += theirs.reduce((n, s) => n + s.atk, 0);
+    const result = resolveVolleys(ours, theirs);
+    ours = result.ours;
+    theirSurvivors = theirSurvivors.concat(result.theirs);
+    if (ours.length === 0) break;
+  }
   const sys = state.galaxy.systems[destId]!;
   const capture =
-    result.ours.some((s) => canCapture(s.type)) &&
-    result.theirs.length === 0 &&
+    ours.some((s) => canCapture(s.type)) &&
+    theirSurvivors.length === 0 &&
     sys.owner !== null &&
     sys.owner !== attacker;
+  const allOurs = stackAt(state, destId, attacker, incoming);
+  const allTheirs = state.ships.filter((s) => s.systemId === destId && s.owner !== attacker);
   return {
-    ourPower: ours.reduce((n, s) => n + s.atk, 0),
-    theirPower: theirs.reduce((n, s) => n + s.atk, 0),
-    ourSurvivors: result.ours.map((c) => {
-      const src = incoming.find((s) => s.id === c.id)!;
+    ourPower,
+    theirPower,
+    ourSurvivors: ours.map((c) => {
+      const src = allOurs.find((s) => s.id === c.id)!;
       return { ...src, hp: c.hp, systemId: destId };
     }),
-    theirSurvivors: result.theirs.map((c) => {
-      const src = defenders.find((s) => s.id === c.id)!;
+    theirSurvivors: theirSurvivors.map((c) => {
+      const src = allTheirs.find((s) => s.id === c.id)!;
       return { ...src, hp: c.hp };
     }),
     capture,
   };
+}
+
+export function applyResolvedFight(
+  state: GameState,
+  destId: number,
+  attacker: PlayerId,
+  incoming: Ship[],
+  forecast: CombatForecast,
+) {
+  const involved = new Set([
+    ...stackAt(state, destId, attacker, incoming).map((s) => s.id),
+    ...state.ships.filter((s) => s.systemId === destId && s.owner !== attacker).map((s) => s.id),
+  ]);
+  state.ships = state.ships.filter((s) => !involved.has(s.id));
+  for (const s of forecast.ourSurvivors) state.ships.push({ ...s, systemId: destId });
+  for (const s of forecast.theirSurvivors) state.ships.push({ ...s });
 }

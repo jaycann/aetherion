@@ -50,6 +50,10 @@ export function App({ session }: { session: Session }) {
         session.nextDecision();
         return;
       }
+      if (e.key === "s" || e.key === "S") {
+        session.skip();
+        return;
+      }
       if (e.key === "Enter" && e.shiftKey) {
         e.preventDefault();
         void session.endTurn();

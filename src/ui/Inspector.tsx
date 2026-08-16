@@ -69,7 +69,7 @@ export function Inspector({ session }: { session: Session }) {
           <div className="queue">
             {sys.queue
               ? `${sys.queue.kind === "building" ? sys.queue.building : sys.queue.ship.replace("_", " ")}  ${sys.queueProgress}/${queueCost(sys.queue, techs)}`
-              : "Queue empty — minerals wait on an order."}
+              : "The yard is empty. Build a scout?"}
           </div>
           <h3>Build</h3>
           <div className="choices">
@@ -136,7 +136,7 @@ export function Inspector({ session }: { session: Session }) {
             </button>
           ) : null}
           <button type="button" onClick={() => session.skip()}>
-            Skip
+            Skip this ship
           </button>
         </div>
       ) : null}

@@ -34,6 +34,7 @@ describe("turn 1 Helion", () => {
     expect(ships).toHaveLength(2);
     expect(ships.find((s) => s.type === "scout")?.mp).toBe(4);
     expect(ships.find((s) => s.type === "colony_ship")?.mp).toBe(2);
+    expect(state.players[0].researchProgress).toBe(2);
   });
 });
 
@@ -41,8 +42,8 @@ describe("combat", () => {
   it("applies damage weakest-first by hp, atk, id", () => {
     const live = applyDamage(
       [
-        { id: 2, type: "frigate", owner: 1, hp: 3, atk: 3 },
-        { id: 1, type: "scout", owner: 1, hp: 1, atk: 1 },
+        { id: 2, type: "frigate", owner: 1, hp: 3, atk: 3, baseAtk: 3 },
+        { id: 1, type: "scout", owner: 1, hp: 1, atk: 1, baseAtk: 1 },
       ],
       1,
     );
@@ -51,8 +52,8 @@ describe("combat", () => {
 
   it("resolves simultaneous volleys without rng", () => {
     const r = resolveVolleys(
-      [{ id: 1, type: "frigate", owner: 0, hp: 3, atk: 3 }],
-      [{ id: 2, type: "scout", owner: 1, hp: 1, atk: 1 }],
+      [{ id: 1, type: "frigate", owner: 0, hp: 3, atk: 3, baseAtk: 3 }],
+      [{ id: 2, type: "scout", owner: 1, hp: 1, atk: 1, baseAtk: 1 }],
     );
     expect(r.ours).toHaveLength(1);
     expect(r.ours[0]?.hp).toBe(2);

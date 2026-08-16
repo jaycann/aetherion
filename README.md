@@ -19,4 +19,6 @@ Open the local URL. You should see the galaxy, three homes, and Helion’s first
 
 `npm run build` must succeed.
 
-Locked rules live in `docs/v1-rules.md`. UI marks are lean SVGs in `public/art`.
+Locked rules: `docs/v1-rules.md`. Design: `docs/v1-design-brief.md`. Art index: `docs/REV2.md`.
+
+Use the transparent SVGs in `public/art/{chrome,tech,ship-ticks,pips}` as-is. Energy uses `public/art/state/brownout.css` on the live numeral — no sample “14” SVGs.

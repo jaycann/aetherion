@@ -143,6 +143,7 @@ function tryGenerate(seed: number): Galaxy | null {
       buildings: { outpost: false, shipyard: false, lab: false },
       queue: null,
       queueProgress: 0,
+      overflow: 0,
     };
   });
 

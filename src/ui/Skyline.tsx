@@ -14,7 +14,7 @@ export function Skyline({ session }: { session: Session }) {
       <div className="wordmark">Aetherion</div>
       <div className="vital">
         <label>Energy</label>
-        <b className={p.brownout ? "brownout" : "rest"}>{p.energyStock}</b>
+        <b className={p.brownout ? "vital-energy is-brownout" : "vital-energy"}>{p.energyStock}</b>
       </div>
       <button className="quiet" onClick={() => session.openResearch()} type="button">
         <div className="vital">

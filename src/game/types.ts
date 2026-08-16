@@ -37,6 +37,7 @@ export interface System {
   buildings: Record<Building, boolean>;
   queue: QueueItem | null;
   queueProgress: number;
+  overflow: number;
 }
 
 export interface Ship {

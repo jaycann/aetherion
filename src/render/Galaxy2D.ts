@@ -129,12 +129,21 @@ export class Galaxy2D {
     ctx.strokeStyle = "rgba(232,226,214,0.16)";
     ctx.lineWidth = 1;
     for (const [a, b] of state.galaxy.edges) {
-      if (!isKnown(state, 0, a) || !isKnown(state, 0, b)) continue;
+      const ka = isKnown(state, 0, a);
+      const kb = isKnown(state, 0, b);
+      if (!ka && !kb) continue;
       const pa = this.toScreen(state.galaxy.systems[a]!.x, state.galaxy.systems[a]!.z);
       const pb = this.toScreen(state.galaxy.systems[b]!.x, state.galaxy.systems[b]!.z);
       ctx.beginPath();
-      ctx.moveTo(pa.x, pa.y);
-      ctx.lineTo(pb.x, pb.y);
+      if (ka && kb) {
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+      } else {
+        const from = ka ? pa : pb;
+        const to = ka ? pb : pa;
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(from.x + (to.x - from.x) * 0.55, from.y + (to.y - from.y) * 0.55);
+      }
       ctx.stroke();
     }
 

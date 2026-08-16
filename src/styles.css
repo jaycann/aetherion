@@ -1,15 +1,18 @@
 :root {
   --void: #0b0e14;
-  --panel: rgba(12, 16, 24, 0.78);
-  --hairline: rgba(232, 226, 214, 0.14);
+  --panel: #121722;
+  --hairline: #2a3344;
   --ivory: #e8e2d6;
   --gold: #c9a46a;
-  --cyan: #7eb8b4;
+  --cyan: #6ba8b8;
   --crimson: #b85a5a;
   --teal: #4a8b7a;
   --brownout: #c47a7a;
-  --muted: rgba(232, 226, 214, 0.55);
+  --panel-alpha: color-mix(in srgb, var(--panel) 78%, transparent);
+  --text-dim: color-mix(in srgb, var(--ivory) 62%, transparent);
+  --muted: var(--text-dim);
   --inspector: 380px;
+  --radius: 4px;
 }
 
 * {
@@ -24,7 +27,7 @@ body,
   height: 100%;
   background: var(--void);
   color: var(--ivory);
-  font-family: Inter, "IBM Plex Sans", sans-serif;
+  font-family: Inter, "IBM Plex Sans", "Segoe UI", sans-serif;
   overflow: hidden;
 }
 
@@ -37,7 +40,7 @@ input {
 button {
   background: transparent;
   border: 1px solid var(--hairline);
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 0.45rem 0.7rem;
   cursor: pointer;
   letter-spacing: 0.02em;
@@ -53,8 +56,9 @@ button:disabled {
 }
 
 button.gold {
-  border-color: color-mix(in srgb, var(--gold) 70%, transparent);
+  border-color: var(--gold);
   color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
 }
 
 button.cyan {
@@ -128,10 +132,6 @@ button.quiet {
   color: var(--ivory);
 }
 
-.vital b.brownout {
-  color: var(--brownout);
-}
-
 .skyline-actions {
   margin-left: auto;
   display: flex;
@@ -146,7 +146,7 @@ button.quiet {
   width: var(--inspector);
   bottom: 22px;
   padding: 1.05rem 1.15rem 1.2rem;
-  background: var(--panel);
+  background: var(--panel-alpha);
   border: 1px solid var(--hairline);
   border-radius: 10px;
   backdrop-filter: blur(16px);
@@ -263,7 +263,7 @@ button.quiet {
   z-index: 5;
   width: 220px;
   padding: 0.75rem 0.8rem 0.8rem;
-  background: var(--panel);
+  background: var(--panel-alpha);
   border: 1px solid var(--hairline);
   border-radius: 8px;
   backdrop-filter: blur(14px);
@@ -308,7 +308,7 @@ button.quiet {
   width: min(420px, calc(100% - 40px));
   padding: 1.4rem 1.5rem;
   border: 1px solid var(--hairline);
-  background: var(--panel);
+  background: var(--panel-alpha);
   border-radius: 10px;
   text-align: center;
 }
