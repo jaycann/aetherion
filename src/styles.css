@@ -1,0 +1,382 @@
+:root {
+  --void: #0b0e14;
+  --panel: #121722;
+  --hairline: #2a3344;
+  --ivory: #e8e2d6;
+  --gold: #c9a46a;
+  --cyan: #6ba8b8;
+  --crimson: #b85a5a;
+  --teal: #4a8b7a;
+  --brownout: #c47a7a;
+  --panel-alpha: color-mix(in srgb, var(--panel) 78%, transparent);
+  --text-dim: color-mix(in srgb, var(--ivory) 62%, transparent);
+  --muted: var(--text-dim);
+  --inspector: 380px;
+  --radius: 4px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--void);
+  color: var(--ivory);
+  font-family: Inter, "IBM Plex Sans", "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+
+button:hover:not(:disabled) {
+  border-color: rgba(232, 226, 214, 0.35);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.gold {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+button.cyan {
+  border-color: color-mix(in srgb, var(--cyan) 70%, transparent);
+  color: var(--cyan);
+}
+
+button.quiet {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.galaxy-host {
+  position: absolute;
+  inset: 0;
+}
+
+.galaxy-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skyline {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  right: calc(var(--inspector) + 36px);
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.skyline > * {
+  pointer-events: auto;
+}
+
+.wordmark {
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.vital {
+  display: flex;
+  flex-direction: column;
+  min-width: 4.5rem;
+}
+
+.vital label,
+.kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.vital b,
+.num {
+  font-family: "IBM Plex Serif", "IBM Plex Sans", serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.vital b.rest {
+  color: var(--ivory);
+}
+
+.skyline-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.inspector {
+  position: absolute;
+  top: 72px;
+  right: 18px;
+  width: var(--inspector);
+  bottom: 22px;
+  padding: 1.05rem 1.15rem 1.2rem;
+  background: var(--panel-alpha);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  backdrop-filter: blur(16px);
+  overflow: auto;
+  z-index: 3;
+}
+
+.inspector h2 {
+  margin: 0 0 0.15rem;
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.inspector h3 {
+  margin: 1.1rem 0 0.45rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.yields {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0.65rem 0 0.2rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.yields strong {
+  color: var(--ivory);
+  font-weight: 500;
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0.7rem;
+  color: var(--ivory);
+  font-size: 0.95rem;
+}
+
+.queue strong {
+  font-weight: 500;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.verb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--ivory) 42%, transparent);
+  color: var(--ivory);
+  background: color-mix(in srgb, var(--ivory) 6%, transparent);
+}
+
+.verb:hover:not(:disabled) {
+  border-color: var(--ivory);
+}
+
+.primary-build {
+  width: 100%;
+  justify-content: center;
+  min-height: 36px;
+  margin-bottom: 0.55rem;
+  font-size: 0.95rem;
+}
+
+.tip {
+  display: inline-flex;
+}
+
+.tip > button:disabled {
+  pointer-events: none;
+}
+
+.ship-line,
+.tech-line {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+}
+
+.ship-line.active,
+.tech-line.active {
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+}
+
+.owner {
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.help {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  z-index: 3;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.event {
+  position: absolute;
+  left: 22px;
+  bottom: 42px;
+  z-index: 3;
+  max-width: 28rem;
+  color: var(--ivory);
+  font-size: 0.92rem;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 14, 20, 0.46);
+  display: grid;
+  place-items: center;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.veil p {
+  font-family: "IBM Plex Serif", serif;
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+}
+
+.combat-card {
+  position: absolute;
+  z-index: 5;
+  width: 220px;
+  padding: 0.75rem 0.8rem 0.8rem;
+  background: var(--panel-alpha);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  backdrop-filter: blur(14px);
+  transform: translate(-50%, -118%);
+}
+
+.combat-card h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.combat-card dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 0.6rem;
+  margin: 0 0 0.55rem;
+  font-size: 0.88rem;
+}
+
+.combat-card dt {
+  color: var(--muted);
+}
+
+.combat-card .row {
+  justify-content: space-between;
+}
+
+.victory {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 14, 20, 0.55);
+  z-index: 8;
+}
+
+.victory article {
+  width: min(420px, calc(100% - 40px));
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--hairline);
+  background: var(--panel-alpha);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.victory h2 {
+  font-family: "IBM Plex Serif", serif;
+  color: var(--gold);
+  margin: 0 0 0.4rem;
+}
+
+.mark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.mark img {
+  display: block;
+}
+
+.mark-tint {
+  position: absolute;
+  inset: 18%;
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.waypoint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
