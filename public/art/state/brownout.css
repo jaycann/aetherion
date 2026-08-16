@@ -1,0 +1,9 @@
+/* Energy skyline numeral. Brownout is a whisper, not an alarm bloom. */
+.vital-energy {
+  color: #E8E2D6;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+.vital-energy.is-brownout {
+  color: #C47A7A; /* #B85A5A lifted toward ivory — still a number, not a siren */
+}
