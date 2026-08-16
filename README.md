@@ -17,7 +17,7 @@ Open the local URL. You should see the galaxy, three homes, and Helion’s first
 - **End Turn** when the queue is clear; Shift+Enter ends anyway.
 - Space / Home returns to Helion.
 
-`npm run build` must succeed.
+`npm run build` writes a static site to `dist`. Deploy with `vercel --prod` (no env vars, no auth wall).
 
 Locked rules: `docs/v1-rules.md`. Design: `docs/v1-design-brief.md`. Art index: `docs/REV2.md`.
 
